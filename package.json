@@ -1,0 +1,16 @@
+{
+  "name": "arbitrum-usdg-rail",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PIX-to-USDG Institutional B2B Treasury & Milestone Escrow Rail for Arbitrum & Robinhood Chain",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "probe": "node src/arbRpc.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

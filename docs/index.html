@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USDGRail — PIX-to-USDG Institutional Escrow Studio (Arbitrum &amp; Robinhood Chain)</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --card: #0f1d33;
+      --border: #1e3558;
+      --accent: #38bdf8;
+      --mint: #10b981;
+      --amber: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: radial-gradient(circle at top right, #0e2444, var(--bg) 55%);
+      color: var(--text); min-height: 100vh; padding: 24px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .badge { background: rgba(56,189,248,.14); border: 1px solid rgba(56,189,248,.4); color: var(--accent); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 12px; font-size: 16px; color: var(--accent); }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    input { width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: #091426; color: var(--text); font-family: ui-monospace, monospace; font-size: 13px; }
+    button { margin-top: 14px; background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; border: 0; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #1e293b; border: 1px solid var(--border); }
+    pre { background: #070e1b; border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow: auto; font-size: 12px; color: #cbd5e1; max-height: 290px; }
+    .kv { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed rgba(148,163,184,.2); font-size: 13px; }
+    .ok { color: var(--mint); font-weight: 600; }
+    .warn { color: var(--amber); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <span class="badge">Arbitrum Open House São Paulo · Paxos USDG + Robinhood Chain</span>
+        <h1 style="margin-top:8px;">USDGRail — PIX-to-USDG B2B Treasury Escrow</h1>
+        <div style="color:var(--muted);font-size:14px;margin-top:4px;">Deterministic Brazilian PIX invoice settlement into Paxos Global Dollar (<code>USDG</code>) smart escrow on Arbitrum &amp; Robinhood Chain.</div>
+      </div>
+      <button class="secondary" onclick="runProbe()">Refresh Live RPC Telemetry</button>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>1. Live Arbitrum &amp; Paxos USDG Telemetry</h2>
+        <div class="kv"><span>Arbitrum Sepolia (421614)</span><span id="sepStatus" class="warn">Probing...</span></div>
+        <div class="kv"><span>Sepolia USDG Proxy</span><span><code>0xFFC9...1892</code></span></div>
+        <div class="kv"><span>Arbitrum One (42161)</span><span id="oneStatus" class="warn">Probing...</span></div>
+        <div class="kv"><span>Arbitrum One USDG Supply</span><span id="usdgSupply" class="ok">Loading...</span></div>
+        <div class="kv"><span>Robinhood Chain (46630)</span><span id="rhStatus" class="warn">Probing...</span></div>
+      </section>
+
+      <section class="card">
+        <h2>2. PIX Invoice -> USDG Escrow Builder</h2>
+        <label>BACEN PIX EndToEndId (32 chars)</label>
+        <input id="e2eId" value="E00000000202612070630ABC12345678" />
+        <label>Supplier Arbitrum Recipient Address</label>
+        <input id="recipient" value="0x3cfb0922bdbc730c3f167b9ac857b8a7652c8341" />
+        <label>Invoice Amount (BRL R$)</label>
+        <input id="brl" type="number" value="25000" />
+        <button onclick="generateQuote()">Generate USDG Calldata &amp; Hash</button>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px;">
+      <h2>3. Settlement Quote &amp; Deterministic Calldata Output</h2>
+      <pre id="out">Click "Generate USDG Calldata &amp; Hash" to compute ERC-20 approve + UsdGRailEscrow funding payload...</pre>
+    </section>
+  </div>
+
+  <script>
+    const ARB_SEP_USDG = "0xFFC95faa3d63Cde504a05B567C600B78C0b41892";
+    const ARB_ONE_USDG = "0x004B506865409877C9fA29bfb1ebA929984B9bbC";
+
+    async function rpcCall(url, method, params = []) {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params })
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      return j.result;
+    }
+
+    async function runProbe() {
+      try {
+        const blk = parseInt(await rpcCall("https://sepolia-rollup.arbitrum.io/rpc", "eth_blockNumber"), 16);
+        document.getElementById("sepStatus").textContent = "LIVE #" + blk.toLocaleString();
+        document.getElementById("sepStatus").className = "ok";
+      } catch (e) {
+        document.getElementById("sepStatus").textContent = "Offline";
+      }
+      try {
+        const [blk1, supHex] = await Promise.all([
+          rpcCall("https://arb1.arbitrum.io/rpc", "eth_blockNumber"),
+          rpcCall("https://arb1.arbitrum.io/rpc", "eth_call", [{ to: ARB_ONE_USDG, data: "0x18160ddd" }, "latest"])
+        ]);
+        const sup = Number(BigInt(supHex) / 1000000n).toLocaleString();
+        document.getElementById("oneStatus").textContent = "LIVE #" + parseInt(blk1, 16).toLocaleString();
+        document.getElementById("oneStatus").className = "ok";
+        document.getElementById("usdgSupply").textContent = sup + " USDG";
+      } catch (e) {
+        document.getElementById("oneStatus").textContent = "Offline";
+      }
+      try {
+        const rh = parseInt(await rpcCall("https://rpc.testnet.chain.robinhood.com", "eth_blockNumber"), 16);
+        document.getElementById("rhStatus").textContent = "LIVE #" + rh.toLocaleString();
+        document.getElementById("rhStatus").className = "ok";
+      } catch (e) {
+        document.getElementById("rhStatus").textContent = "RPC Standby (46630)";
+      }
+    }
+
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return "0x" + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function generateQuote() {
+      const e2eId = document.getElementById("e2eId").value.trim();
+      const recipient = document.getElementById("recipient").value.trim().toLowerCase();
+      const brl = Number(document.getElementById("brl").value || 0);
+      const grossUsdg = brl / 5.65;
+      const micro = BigInt(Math.round(grossUsdg * 1e6));
+      const fee = (micro * 25n) / 10000n;
+      const net = micro - fee;
+      const pixHash = await sha256Hex(e2eId);
+      const approveData = "0x095ea7b3" + "1111111111111111111111111111111111111111".padStart(64, "0") + micro.toString(16).padStart(64, "0");
+
+      document.getElementById("out").textContent = JSON.stringify({
+        network: "Arbitrum Sepolia (Chain ID 421614)",
+        usdgToken: ARB_SEP_USDG,
+        pixEndToEndId: e2eId,
+        pixEndToEndHash: pixHash,
+        recipient,
+        quote: {
+          brlAmount: brl,
+          brlPerUsd: 5.65,
+          feeBps: 25,
+          grossMicroUsdg: micro.toString(),
+          netMicroUsdg: net.toString(),
+          netUsdg: Number(net) / 1e6
+        },
+        step1_approveCalldata: approveData
+      }, null, 2);
+    }
+
+    runProbe();
+  </script>
+</body>
+</html>
