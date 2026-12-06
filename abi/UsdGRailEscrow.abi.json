@@ -1,0 +1,120 @@
+[
+  {
+    "type": "constructor",
+    "inputs": [
+      { "name": "_usdg", "type": "address" },
+      { "name": "_treasury", "type": "address" },
+      { "name": "_feeBps", "type": "uint16" }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "MAX_FEE_BPS",
+    "inputs": [],
+    "outputs": [{ "name": "", "type": "uint16" }],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "BPS_DENOMINATOR",
+    "inputs": [],
+    "outputs": [{ "name": "", "type": "uint256" }],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "usdg",
+    "inputs": [],
+    "outputs": [{ "name": "", "type": "address" }],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "treasury",
+    "inputs": [],
+    "outputs": [{ "name": "", "type": "address" }],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "feeBps",
+    "inputs": [],
+    "outputs": [{ "name": "", "type": "uint16" }],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "createAndFundInvoice",
+    "inputs": [
+      { "name": "pixEndToEndHash", "type": "bytes32" },
+      { "name": "recipient", "type": "address" },
+      { "name": "grossUsdgAmount", "type": "uint256" },
+      { "name": "deadline", "type": "uint64" }
+    ],
+    "outputs": [{ "name": "invoiceId", "type": "uint256" }],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "releaseInvoice",
+    "inputs": [
+      { "name": "invoiceId", "type": "uint256" },
+      { "name": "fulfillmentProofHash", "type": "bytes32" }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "refundExpired",
+    "inputs": [{ "name": "invoiceId", "type": "uint256" }],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setTreasury",
+    "inputs": [
+      { "name": "_treasury", "type": "address" },
+      { "name": "_feeBps", "type": "uint16" }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "event",
+    "name": "InvoiceFunded",
+    "inputs": [
+      { "name": "invoiceId", "type": "uint256", "indexed": true },
+      { "name": "payer", "type": "address", "indexed": true },
+      { "name": "recipient", "type": "address", "indexed": true },
+      { "name": "netAmount", "type": "uint256", "indexed": false },
+      { "name": "feeAmount", "type": "uint256", "indexed": false },
+      { "name": "pixEndToEndHash", "type": "bytes32", "indexed": false },
+      { "name": "deadline", "type": "uint64", "indexed": false }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "InvoiceReleased",
+    "inputs": [
+      { "name": "invoiceId", "type": "uint256", "indexed": true },
+      { "name": "recipient", "type": "address", "indexed": true },
+      { "name": "netAmount", "type": "uint256", "indexed": false },
+      { "name": "fulfillmentProofHash", "type": "bytes32", "indexed": false }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "InvoiceRefunded",
+    "inputs": [
+      { "name": "invoiceId", "type": "uint256", "indexed": true },
+      { "name": "payer", "type": "address", "indexed": true },
+      { "name": "totalReturned", "type": "uint256", "indexed": false }
+    ],
+    "anonymous": false
+  }
+]

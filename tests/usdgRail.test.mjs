@@ -12,9 +12,11 @@ import {
 } from "../src/invoiceEngine.mjs";
 import { probeChain, NETWORKS } from "../src/arbRpc.mjs";
 import { createServer } from "../src/server.mjs";
+import { estimateSettlementGasCost } from "../src/gasEstimator.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SOL_PATH = path.resolve(__dirname, "..", "contracts", "UsdGRailEscrow.sol");
+const ABI_PATH = path.resolve(__dirname, "..", "abi", "UsdGRailEscrow.abi.json");
 
 test("Solidity contract implements CEI + nonReentrant + capped fee + Paxos USDG reference", () => {
   const sol = fs.readFileSync(SOL_PATH, "utf8");
@@ -93,4 +95,31 @@ test("HTTP server serves studio UI and POST /api/quote cleanly", async () => {
   } finally {
     server.close();
   }
+});
+
+test("ABI manifest includes all UsdGRailEscrow entrypoints and events", () => {
+  const abi = JSON.parse(fs.readFileSync(ABI_PATH, "utf8"));
+  const names = new Set(abi.map((entry) => entry.name).filter(Boolean));
+  for (const required of [
+    "createAndFundInvoice",
+    "releaseInvoice",
+    "refundExpired",
+    "setTreasury",
+    "MAX_FEE_BPS",
+    "InvoiceFunded",
+    "InvoiceReleased",
+    "InvoiceRefunded",
+  ]) {
+    assert.ok(names.has(required), `Missing ABI entry: ${required}`);
+  }
+});
+
+test("estimateSettlementGasCost computes Arbitrum Sepolia lifecycle ETH fee from live gasPrice", async () => {
+  const sep = await probeChain("arbitrumSepolia");
+  assert.equal(sep.ok, true);
+  const est = estimateSettlementGasCost(sep.gasPriceWei);
+  assert.equal(est.gasUnits.totalLifecycle, 269000);
+  assert.ok(BigInt(est.costWei.totalWei) > 0n);
+  assert.match(est.totalEthFormatted, /^0\.[0-9]{8}$/);
+  assert.throws(() => estimateSettlementGasCost("0"), /gasPriceWei/);
 });
